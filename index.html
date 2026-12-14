@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sobra? — conversational personal finance (DIO prototype)</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;display:flex;justify-content:center}
+main{width:min(560px,94vw);padding:20px 0 40px}
+h1{margin:8px 0 2px}.sub{color:#94a3b8;margin:0 0 16px}
+.card{background:#1e293b;border-radius:16px;padding:16px;margin-bottom:14px}
+.big{font-size:2rem;font-weight:700;color:#4ade80}
+.small{color:#94a3b8;font-size:.9rem}
+#chat{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;margin-bottom:12px}
+.msg{padding:10px 12px;border-radius:14px;max-width:88%}
+.me{align-self:flex-end;background:#2563eb;color:#fff}
+.agent{align-self:flex-start;background:#334155}
+form{display:flex;gap:8px}input{flex:1;padding:12px;border-radius:12px;border:1px solid #475569;background:#0f172a;color:#e2e8f0}
+button{padding:12px 16px;border:0;border-radius:12px;background:#4ade80;color:#052e16;font-weight:700;cursor:pointer}
+.chip{background:#334155;color:#e2e8f0;font-weight:400;padding:8px 10px;margin:2px}
+</style>
+</head>
+<body><main>
+<h1>Sobra?</h1>
+<p class="sub">Demo prototype — fictional data, stored only in your browser (localStorage).</p>
+<section class="card">
+<div class="small">Safe to spend this month</div>
+<div class="big" id="safe">R$ 0,00</div>
+<div class="small" id="formula"></div>
+<div class="small" id="digest"></div>
+</section>
+<section class="card">
+<div id="chat"></div>
+<div>
+<button class="chip" data-q="paid 84.90 groceries">paid 84.90 groceries</button>
+<button class="chip" data-q="received 1500 freelance">received 1500 freelance</button>
+<button class="chip" data-q="can I afford 300">can I afford 300</button>
+</div>
+<form id="f"><input id="q" placeholder="paid 84.90 groceries / can I afford 300" autocomplete="off"><button>Send</button></form>
+</section>
+<p class="small">The agent informs and simulates; it never moves money, pays bills, or connects to a bank.</p>
+</main>
+<script>
+const KEY='sobra-demo-v1';
+const seed={income:4500,fixed:1600,goal:450,entries:[{type:'out',amount:620,category:'Housing'},{type:'out',amount:410.5,category:'Food'},{type:'out',amount:180,category:'Transport'},{type:'out',amount:89.9,category:'Subscriptions'}]};
+let s=JSON.parse(localStorage.getItem(KEY)||'null')||seed;
+const fmt=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const cats=[['Food',/grocer|food|mercado|restaur/i],['Transport',/uber|bus|fuel|transport/i],['Health',/pharm|doctor|health/i],['Leisure',/movie|game|leisure|curso|course/i],['Subscriptions',/netflix|spotify|subscri/i],['Housing',/rent|aluguel|condo/i]];
+function spent(){return s.entries.filter(e=>e.type==='out').reduce((a,e)=>a+e.amount,0)}
+function safe(){return s.income-s.fixed-s.goal-spent()}
+function render(){
+ document.getElementById('safe').textContent=fmt(safe());
+ document.getElementById('formula').textContent=`income ${fmt(s.income)} - fixed bills ${fmt(s.fixed)} - goal ${fmt(s.goal)} - spent ${fmt(spent())}`;
+ const byCat={};s.entries.filter(e=>e.type==='out').forEach(e=>byCat[e.category]=(byCat[e.category]||0)+e.amount);
+ const top=Object.entries(byCat).sort((a,b)=>b[1]-a[1])[0];
+ document.getElementById('digest').textContent=top?`Digest: biggest category ${top[0]} (${fmt(top[1])}). Goal contribution protected: ${fmt(s.goal)}.`:'Digest: no entries yet.';
+ localStorage.setItem(KEY,JSON.stringify(s));
+}
+function say(text,me){const d=document.createElement('div');d.className='msg '+(me?'me':'agent');d.textContent=text;const c=document.getElementById('chat');c.appendChild(d);c.scrollTop=c.scrollHeight}
+function handle(raw){
+ say(raw,true);
+ const m=raw.replace(',','.').match(/(\d+(?:\.\d{1,2})?)/);
+ if(!m){say('I need an amount to avoid inventing numbers. Try: paid 84.90 groceries');return}
+ const amount=parseFloat(m[1]);
+ if(/afford|posso|buy|comprar/i.test(raw)){
+   const left=safe()-amount;
+   say(left>=0?`Yes. ${fmt(amount)} leaves ${fmt(left)} safe to spend (goal ${fmt(s.goal)} stays protected).`:`Not yet. ${fmt(amount)} would exceed your safe-to-spend by ${fmt(-left)}. Trade-off: wait for the next income or trim ${fmt(-left)} from Leisure.`);
+   return;
+ }
+ if(/received|recebi|income|freelance|salary/i.test(raw)){
+   s.income+=amount;const save=amount*0.10;
+   say(`Registered income ${fmt(amount)}. Suggestion: move ${fmt(save)} (10%) to your goal — confirm in Goals; I never move money by myself. Safe to spend: ${fmt(safe())}.`);
+   render();return;
+ }
+ const found=cats.find(c=>c[1].test(raw));const category=found?found[0]:'Other';
+ s.entries.push({type:'out',amount,category});
+ say(`Saved ${fmt(amount)} in ${category}${found?'':' (low confidence — tap a category chip in the full app to correct)'}. Safe to spend now: ${fmt(safe())}.`);
+ render();
+}
+document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();const q=document.getElementById('q');if(q.value.trim())handle(q.value.trim());q.value=''});
+document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>handle(b.dataset.q)));
+render();
+say('Hi! Tell me an expense or income in one sentence, or ask: can I afford 300?');
+</script>
+</body></html>
