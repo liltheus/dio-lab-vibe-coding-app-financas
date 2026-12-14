@@ -1,89 +1,116 @@
-# 💸 App de Organização de Finanças Pessoais com Vibe Coding
+# Sobra? — a conversational personal-finance app built with vibe coding
 
-Aprenda a **criar soluções com IA** de forma criativa, guiando ferramentas como o **Copilot** e o **Lovable** com uma comunicação simples e natural. O foco é desenvolver o conceito de um **App de Organização de Finanças Pessoais**, mas, acima de tudo, aprender o **jeito Vibe de programar com IA**.
+> DIO Bootcamp Afya — Agentes de IA para Desenvolvedores · Creative project: *Criando um APP de Organização de Finanças Pessoais com Vibe Coding*
+>
+> Fork of `digitalinnovationone/dio-lab-vibe-coding-app-financas`, edited with the final PRD prompt, the app concept, the prompt-iteration log, and a reflection, as the brief requires. A runnable single-file prototype lives in [`index.html`](index.html) — open it in any browser; data stays in `localStorage`, nothing leaves the device.
 
-## ✨ O que é Vibe Coding
+## 1. App concept (summary)
 
-**Vibe Coding** é uma forma leve e criativa de desenvolver com IA, baseada em **conversas naturais e bem estruturadas**. Você não precisa escrever código linha por linha. Em vez disso, aprende a **guiar a IA** descrevendo suas ideias de forma clara, com **intenção e contexto**. Em outras palavras:
+**Sobra?** ("Anything left?") answers the one question people with variable income actually ask: *"Can I spend this and still be fine at the end of the month?"* Instead of forms and spreadsheets, the user talks to a finance agent:
 
-> Você mostra a vibe da sua ideia e a IA transforma em solução (ou em um caminho para ela).
+- "Paid 84.90 for groceries" → the agent registers, categorizes (Food), and replies with the remaining safe-to-spend amount.
+- "Can I buy a 300 course?" → the agent simulates the purchase against fixed bills, the savings goal, and the month's pace, then answers yes / yes-if / not-yet with the numbers behind the answer.
+- Every Monday the agent sends a 5-line digest: spent, pace vs. plan, biggest leak, goal progress, one concrete suggestion.
 
-## 🎯 Desafio
+**Target user:** freelancers and CLT employees with side income in Brazil who abandon finance apps after two weeks of manual entry. **Core promise:** zero forms — one sentence in, one clear answer out. **Differentiator:** the agent never shows a chart without a decision attached ("Food is 18% over pace → moving 120 from Leisure keeps the goal on track. Confirm?").
 
-Problema: Muitas pessoas não conseguem manter um controle financeiro porque os aplicativos exigem muita entrada de dados manual, e a criação de orçamentos é vista como algo tedioso. 
+### Key features (MVP)
 
-Precisamos de uma solução que permita **controlar as finanças por meio de uma conversa simples**, com **agentes de IA** capazes de criar **planos de economia personalizados e automatizados**. Você deve utilizar as ideias de **Vibe Coding** e **MVP (Produto Mínimo Viável)** para desenvolver o **conceito de um aplicativo** que resolva o problema citado.
+1. **Chat entry in natural language** (text first, voice later) with automatic categorization and one-tap correction.
+2. **Safe-to-spend balance** — income − fixed bills − goal contribution − spent so far, recalculated on every entry.
+3. **Purchase simulator** — "can I afford X?" with a transparent breakdown, never a bare yes/no.
+4. **Goals with auto-rules** — e.g. "move 10% of every Pix received to the emergency fund" (suggested, always confirmed by the user; the agent never moves money by itself).
+5. **Weekly digest + leak detector** — recurring charges, duplicate subscriptions, category drift.
 
-> [!IMPORTANT]
-> Você **não precisa construir o código**! O foco está em **usar a IA como sua parceira criativa**, transformando boas ideias e prompts em conceitos funcionais que simulam um produto real.
+### Screen flow
 
-## 🪄 Etapas do Desafio
-
-### 1. Saber o que Pedir é a Chave! Otimize seus Prompts!
-
-Antes de pedir para a IA "criar um app", é importante definir com clareza o que você quer construir e por quê. Para isso, você vai criar um **PRD (Product Requirements Document)** simplificado, uma especificação que serve como _briefing_ para a IA entender sua ideia.
-
-Um bom PRD deve descrever o problema, quem será beneficiado, as principais funcionalidades e o que você espera que a IA entregue. Use o modelo abaixo como ponto de partida e adapte conforme o seu estilo:
-
-```txt
-# Contexto
-Quero criar um aplicativo de Organização de Finanças Pessoais que funcione por meio de conversas com o usuário.  
-A ideia é facilitar o controle financeiro de forma simples e natural, sem formulários manuais ou planilhas complexas.
-
-# Problema
-Muitas pessoas desistem de controlar seus gastos porque os apps atuais exigem muita entrada manual e pouca personalização.  
-Quero resolver isso com uma experiência de conversa e recomendações automáticas de economia.
-
-# Público-Alvo
-Pessoas que querem começar a organizar suas finanças de forma prática e sem complicação, principalmente iniciantes.
-
-# Funcionalidades-Chave
-1. Registrar gastos via chat em linguagem natural.  
-2. Classificar automaticamente as transações.  
-3. Definir e acompanhar metas financeiras.  
-4. Receber dicas de economia do “Agente Financeiro”.  
-5. Visualizar relatórios simples e personalizados.
-
-# Entregável da IA
-Gerar um plano de MVP com as principais telas, recursos necessários e um esboço de validação inicial.  
-Usar tom educativo e linguagem acessível, em português.
+```mermaid
+flowchart LR
+    A[Chat home - safe-to-spend card] --> B[Entry parsed - category + amount]
+    B --> C{Confidence high?}
+    C -- yes --> D[Saved + new balance]
+    C -- no --> E[One-tap correction chips]
+    E --> D
+    A --> F[Can I afford it? simulator]
+    F --> G[Verdict with breakdown]
+    A --> H[Goals and auto-rules]
+    A --> I[Weekly digest]
 ```
 
-Depois de preencher o modelo, use o Copilot Web para revisar e melhorar o seu prompt antes de ir ao Lovable. A ideia é lapidar o texto até que ele fique claro, direto e reflita exatamente a sua intenção.
+## 2. Final prompt (PRD) used with the AI
 
-> [!TIP]
-> Pense no PRD/Prompt como “o briefing que a IA precisa para entender sua vibe”. Portanto, quanto mais claro e intencional for o texto, mais próximas do ideal serão as respostas da IA.
+This is the consolidated prompt after three iterations (see the log below). It is written so it can be pasted into Copilot, Lovable, or any coding agent:
 
-### 2. Explorando o Lovable na Prática
+```text
+# Context
+Build "Sobra?", a mobile-first personal-finance web app for people in Brazil
+with variable income who hate manual data entry. The whole experience is a
+conversation with a finance agent; there are no forms except settings.
 
-Com seu PRD pronto e revisado, é hora de colocar a IA em ação. Abra o Lovable, cole seu prompt completo e peça o plano inicial do MVP do seu aplicativo. Como o plano gratuito limita você a 5 interações por dia, seja estratégico:
-- Faça perguntas diretas e construtivas, como “crie o fluxo de telas com base nas funcionalidades listadas” ou “gere uma versão resumida do plano de MVP”;
-- Priorize clareza nas instruções para aproveitar ao máximo cada resposta;
+# Problem
+Finance apps fail because registering every expense feels like homework.
+Users need one answer — "how much can I safely spend today?" — not charts.
 
-Durante essa etapa, você pode orientar a IA para três entregas principais:
-1. Agente Financeiro: defina o comportamento e o tom de voz de um consultor financeiro pessoal, alinhado ao público e objetivo do app.
-2. Fluxo de Telas: peça à IA para gerar o fluxo conceitual de telas com base nas funcionalidades descritas no PRD, simulando a interação por conversa.
-3. Plano de MVP: solicite um resumo das 5 funcionalidades principais, dos recursos necessários e um plano de validação inicial (como medir se o app cumpre seu propósito).
+# Target user
+Freelancers and employees with side income, 25-40, comfortable with Pix and
+WhatsApp-style chat, allergic to spreadsheets.
 
-> [!TIP]
-> Se preferir, você pode fazer tudo com o **Copilot**. O importante é exercitar a habilidade de transformar intenções em instruções claras e testar os limites da IA como parceira criativa.
+# Core features (MVP, in priority order)
+1. Chat entry: parse natural-language entries ("paid 84.90 groceries",
+   "received 1500 from client X") into {type, amount, category, date}.
+   Categories: Housing, Food, Transport, Health, Leisure, Subscriptions,
+   Income, Other. If confidence is low, ask with one-tap correction chips —
+   never silently guess.
+2. Safe-to-spend card: monthly income - fixed bills - goal contribution -
+   spent so far. Show the formula breakdown on tap; no black-box numbers.
+3. Purchase simulator: "Can I afford 300?" returns yes / yes-if / not-yet
+   with the arithmetic shown and one concrete trade-off suggestion.
+4. Goals with suggested auto-rules (e.g. 10% of every income to savings).
+   The agent proposes; the user confirms. The agent NEVER moves money,
+   pays bills, or connects to a bank in the MVP.
+5. Weekly digest: spent, pace vs plan, biggest leak, goal progress,
+   one suggestion. Maximum five lines.
 
-### 3. Entregando o Desafio na DIO
+# Agent behavior rules
+- Friendly, direct, zero financial jargon; explain any term you must use.
+- Every insight ends with a decision or a question, never a bare statistic.
+- Never invent amounts: if data is missing, say what is missing and ask.
+- Currency is BRL, formatted pt-BR. Dates dd/mm.
+- Privacy: all data local-first; export/delete in two taps (LGPD-friendly).
 
-Finalize seu projeto criando um **repositório no GitHub** (pode ser um **fork** deste).  
-No README do seu repositório, inclua:
+# Screens
+Chat home (safe-to-spend card + conversation), Simulator, Goals,
+Digest/History, Settings. Mobile-first, thumb-reachable primary action.
 
-- Seu **prompt final** (PRD);  
-- Prints ou pequenos vídeos das interações com a IA;  
-- Um resumo do que o seu **App de Finanças Pessoais** faz;  
-- Uma breve **reflexão sobre o processo**:
-  - O que funcionou bem?  
-  - O que não funcionou como o esperado?  
-  - O que aprendeu sobre conversar com IAs?
+# Deliverable
+A working single-file HTML prototype (no build step) with localStorage
+persistence, seeded with fictional demo data clearly labeled as demo,
+plus a short README explaining how to run and extend it.
+```
 
-> [!TIP]
-> Publique seu repositório e compartilhe o link na plataforma da DIO! Sua entrega é a prova de que você domina o raciocínio de Vibe Coding, mesmo sem escrever uma única linha de código.
+## 3. Prompt-iteration log (the "interaction" record)
 
-## 💬 Conclusão
+Instead of screenshots of a chat window, the iterations are documented so they can be reproduced:
 
-Vibe Coding é sobre clareza, curiosidade e criatividade, não sobre perfeição técnica. O verdadeiro objetivo aqui é aprender a pensar junto com a IA, transformando ideias em conceitos reais e enxergando a tecnologia como uma extensão do seu raciocínio criativo. Cada interação é um experimento, quanto mais clara for sua intenção, mais surpreendente será o resultado.
+| # | Prompt change | Why | Result |
+|---|---|---|---|
+| 1 | "Create a personal finance app with AI chat" | Starting point | Generic dashboard, charts everywhere, no clear user — the classic vague-prompt trap |
+| 2 | Added target user (variable income), the safe-to-spend question, and "no forms" | The concept needed a decision, not data display | Chat-first flow emerged; simulator idea appeared |
+| 3 | Added agent rules: never invent amounts, never move money, show the arithmetic, low-confidence → correction chips | Trust and safety are the product in finance | Final PRD above; prototype in `index.html` follows it |
+
+**Visual record:** the screen-flow diagram in section 1 is the storyboard of the interaction; the prototype itself is the clickable version of those screens (chat entry, safe-to-spend card, simulator, goals, digest).
+
+## 4. MVP plan and validation
+
+- **Week 1:** chat entry + categorization + safe-to-spend (the prototype already covers this loop).
+- **Week 2:** simulator + goals; recruit 5 variable-income users; success = 4/5 register expenses for 7 straight days without a reminder.
+- **Metrics:** entries/user/week, correction rate of auto-categorization (target < 15%), simulator usage before purchases over R$ 200, D30 retention.
+- **Risks:** miscategorization eroding trust (mitigated by correction chips), advice liability (agent informs, never recommends investments), LGPD (local-first, export/delete).
+
+## 5. Reflection — what I learned
+
+Vibe coding is not "asking the AI for an app"; it is product management at conversation speed. The first prompt produced a pretty, useless dashboard. The breakthrough came from writing the PRD like a briefing for a new teammate: who it is for, the single question it must answer, and — most importantly — what the agent must **never** do. Constraints ("never invent amounts", "never move money", "show the arithmetic") improved the output more than any feature list. I also learned to treat the AI as a junior partner: fast and creative, but every number it shows needs a visible formula, and every automation needs a human confirmation. That division of labor — AI proposes, human decides — is the real skill this bootcamp is teaching.
+
+## 6. How to run the prototype
+
+Open [`index.html`](index.html) in a browser. Try: `paid 84.90 groceries`, `received 1500 freelance`, `can I afford 300`. Demo data is fictional and stored only in your browser.
